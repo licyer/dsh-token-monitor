@@ -1,7 +1,8 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { assertFetcher, assertQuotaResult, STATUS } from '../lib/util/fetchers/fetcher-contract.js';
+import { assertFetcher, assertQuotaResult } from '../lib/util/fetchers/fetcher-contract.js';
+import { STATUS } from '../lib/util/quota-snapshot.js';
 import { FETCHER_SPECS, FETCHERS } from '../lib/util/fetchers/fetcher-registry.js';
 
 /* ------------------------------ 契约校验 ------------------------------ */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { FETCHERS } from '../lib/util/fetch-quotas.js';
+import { FETCHERS } from '../lib/util/fetchers/fetcher-registry.js';
 import { STATUS, validate } from '../lib/util/quota-snapshot.js';
 
 const SECRET = 'fixture-access-secret';
