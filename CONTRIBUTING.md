@@ -1,14 +1,18 @@
-# 贡献指南
+﻿# 贡献指南
 
 ## 新增一家提供方
 
-前端不用动。只需改服务端两个文件：
+前端不用动，服务端两步：**写一个文件 + 注册一行**。
 
-### 1. 写抓取器：`lib/util/fetch-quotas.js`
+### 1. 写抓取器：`lib/util/fetchers/<id>.js`
 
-加一个 `fetchXxx(ctx, config)`，返回余量快照（字段见 [`docs/余量快照契约.md`](docs/余量快照契约.md)）：
+新建文件，实现 [`lib/util/fetchers/fetcher-contract.js`](lib/util/fetchers/fetcher-contract.js) 的契约（结构写错会在启动自检时直接报错）：
 
 ```js
+import { STATUS } from '../quota-snapshot.js';
+import { resolveCredential } from './fetcher-shared.js';
+import { fetchJson, errorText } from '../http.js';
+
 async function fetchExample(ctx, config) {
   const base = { providerId: 'example', billingType: 'quota' };   // 或 'balance'
   const key = await resolveCredential(ctx, 'EXAMPLE_API_KEY');
@@ -40,6 +44,14 @@ async function fetchExample(ctx, config) {
     },
   };
 }
+
+export const example = {
+  id: 'example',                  // 必须与注册表的键一致
+  vendor: 'example',              // 厂商标识（取色/分组用，见 mapping-registry 的 VENDORS）
+  billingType: 'quota',
+  envKeys: ['EXAMPLE_API_KEY'],
+  fetch: fetchExample,
+};
 ```
 
 **硬规则**（写错契约测试会立刻报路径）：
@@ -48,19 +60,27 @@ async function fetchExample(ctx, config) {
 - `status === 1` 必须有 `quota` / `balance`；`status !== 1` 时**不得**带数据。
 - `period` 只能取 `5h` / `7d` / `30d` / `month`。
 - 不要返回 `raw` / `endpoint` / `stats` / `metrics` / `headline` —— 已废弃，排障看服务端日志。
+- 公共小工具从 `./fetcher-shared.js` 取（`num` / `pctNum` / `money` / `fmtMoney` / `resolveCredential` 等），不要各写一份。
 
-### 2. 注册抓取器：同文件末尾的 `FETCHERS`
+### 2. 注册抓取器：`lib/util/fetchers/fetcher-registry.js`
 
 ```js
-export const FETCHERS = {
+import { example } from './example.js';
+
+export const FETCHER_SPECS = {
   // ...
-  example: fetchExample,
+  example,
 };
 ```
+
+`FETCHERS`（provider id → fetch 函数）由注册表自动派生，调用方不用改。
 
 ## 提交前自检
 
 ```sh
-node --test test/*.test.js          # 全部测试必须全绿（69 条，含契约、登记表、价格表等）
-node --check lib/util/fetch-quotas.js
+node --test test/*.test.js          # 全部测试必须全绿（含契约、登记表、价格表等）
+node --check lib/util/fetchers/example.js
 ```
+
+`test/fetchers-contract.test.js` 会校验：注册表键与 id 一致、每家 `fetch` 是函数、
+`billingType` 合法、缺凭证时统一返回 `NO_CREDENTIAL`（不抛错、不联网）。
