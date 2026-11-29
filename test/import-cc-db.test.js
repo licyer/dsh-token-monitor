@@ -58,6 +58,8 @@ function stubStore(watermarks = {}) {
     recordUsage(row) { usage.push(row); return true; },
     putRollupReplace(row) { rollups.push(row); },
     recordSyncLog(row) { logs.push(row); },
+    // 生产实现会跳过"空转轮"；stub 里照写，测试只关心是否登记了 kind/水位
+    recordSyncLogIfProgress(row) { logs.push(row); return true; },
     getLastSyncWatermark(source, kind) { return watermarks[kind] ?? null; },
   };
 }
