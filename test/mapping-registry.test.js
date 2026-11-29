@@ -218,7 +218,6 @@ test('客户端展示名形态正常', () => {
 });
 
 /* --------------------------- 供应商排序优先级 --------------------------- */
-
 test('供应商排序：DeepSeek 第一、未知最后、其余居中', () => {
   assert.equal(vendorSortRank('deepseek'), 0);
   assert.equal(vendorSortRank('unknown'), 2);
@@ -232,4 +231,22 @@ test('供应商排序：DeepSeek 第一、未知最后、其余居中', () => {
   });
   assert.equal(list[0], 'deepseek');
   assert.equal(list[list.length - 1], 'unknown');
+});
+
+/* --------------------------- 前缀兜底（版本号型号） --------------------------- */
+
+test('前缀兜底：claude-* 归到 anthropic（版本号不逐个登记）', () => {
+  for (const id of ['claude-sonnet-4-6', 'claude-opus-4-8', 'claude-haiku-4-5-20251001', 'anthropic/claude-sonnet-4-6']) {
+    const m = canonicalModel(id);
+    assert.equal(m.provider, 'anthropic', `${id} 的 provider 应为 anthropic`);
+    assert.equal(m.vendor, 'anthropic', `${id} 的 vendor 应为 anthropic`);
+    assert.equal(m.known, false, `${id} 没登记，known 应为 false`);
+  }
+});
+
+test('前缀兜底不影响已登记模型与未知模型', () => {
+  assert.equal(canonicalModel('k3').provider, 'kimi-coding');
+  assert.equal(canonicalModel('k3').known, true);
+  const unknown = canonicalModel('some-random-model-xyz');
+  assert.equal(unknown.provider, undefined, '未知模型不应被前缀规则误吞');
 });
