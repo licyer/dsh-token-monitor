@@ -1,10 +1,10 @@
-﻿# 贡献指南
+# 贡献指南
 
 ## 新增一家提供方
 
 前端不用动，服务端两步：**写一个文件 + 注册一行**。
 
-### 1. 写抓取器：`lib/util/fetchers/<id>.js`
+### 1. 写抓取器：`lib/util/fetchers/<id>-<quota|balance>.js`
 
 新建文件，实现 [`lib/util/fetchers/fetcher-contract.js`](lib/util/fetchers/fetcher-contract.js) 的契约（结构写错会在启动自检时直接报错）：
 
@@ -47,7 +47,6 @@ async function fetchExample(ctx, config) {
 
 export const example = {
   id: 'example',                  // 必须与注册表的键一致
-  vendor: 'example',              // 厂商标识（取色/分组用，见 mapping-registry 的 VENDORS）
   billingType: 'quota',
   envKeys: ['EXAMPLE_API_KEY'],
   fetch: fetchExample,
@@ -60,12 +59,12 @@ export const example = {
 - `status === 1` 必须有 `quota` / `balance`；`status !== 1` 时**不得**带数据。
 - `period` 只能取 `5h` / `7d` / `30d` / `month`。
 - 不要返回 `raw` / `endpoint` / `stats` / `metrics` / `headline` —— 已废弃，排障看服务端日志。
-- 公共小工具从 `./fetcher-shared.js` 取（`num` / `pctNum` / `money` / `fmtMoney` / `resolveCredential` 等），不要各写一份。
+- 公共小工具从 `./fetcher-shared.js` 取（`num` / `pctNum` / `money` / `resolveCredential`）——只有一家用到的工具留在那家自己的文件里，不要各写一份。
 
 ### 2. 注册抓取器：`lib/util/fetchers/fetcher-registry.js`
 
 ```js
-import { example } from './example.js';
+import { example } from './example-quota.js';
 
 export const FETCHER_SPECS = {
   // ...
@@ -75,11 +74,16 @@ export const FETCHER_SPECS = {
 
 `FETCHERS`（provider id → fetch 函数）由注册表自动派生，调用方不用改。
 
+## 加完别忘的两件事
+
+1. **`mapping-registry.js` 的 `PROVIDERS` 也要加一条**（`vendor` / `label` / `kind` / `urls` / `fetch`）——
+   不加也能抓，但弹层会缺供应商名、设置页「已适配供应商」会归到「—」组。
+2. **文档里不要写死家数**。需要提数量时写「= 登记的提供方数」，否则每加一家都要改一遍文档。
 ## 提交前自检
 
 ```sh
 node --test test/*.test.js          # 全部测试必须全绿（含契约、登记表、价格表等）
-node --check lib/util/fetchers/example.js
+node --check lib/util/fetchers/example-quota.js
 ```
 
 `test/fetchers-contract.test.js` 会校验：注册表键与 id 一致、每家 `fetch` 是函数、
