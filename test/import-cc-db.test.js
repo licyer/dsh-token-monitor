@@ -169,3 +169,140 @@ test('设备指纹：从 session_log_sync 的路径前缀提取，不同机器�
     fs.unlinkSync(fileB);
   }
 });
+
+/* ------------------------- 跨设备汇总：并存而非覆盖 ------------------------- */
+
+/**
+ * stubStore 只收集调用，不做主键去重；这里按真实表的 ON CONFLICT 语义转成"最终行"，
+ * 主键 = (day, source, client, sessionId, provider, model)，后写覆盖前写。
+ */
+function materializeRollups(calls) {
+  const map = new Map();
+  for (const r of calls) {
+    const key = [r.day, r.source, r.client, r.sessionId ?? '', r.provider, r.model].join('\u0000');
+    map.set(key, r);
+  }
+  return [...map.values()];
+}
+
+function makeRollupCcDb(user, { date = '2026-06-15', count = 10, input = 1000 } = {}) {
+  const file = path.join(os.tmpdir(), `cc-rb-${user}-${Date.now()}-${Math.random().toString(36).slice(2)}.db`);
+  const db = new DatabaseSync(file);
+  db.exec(`
+    CREATE TABLE session_log_sync (file_path TEXT, last_synced_at INTEGER);
+    -- importCcSwitch 会先读明细表：表可以空，但必须存在（否则整个导入提前报错）
+    CREATE TABLE proxy_request_logs (
+      request_id TEXT PRIMARY KEY, app_type TEXT, provider_id TEXT, model TEXT, session_id TEXT,
+      input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER, cache_creation_tokens INTEGER,
+      input_token_semantics INTEGER, total_cost_usd TEXT, first_token_ms INTEGER, created_at INTEGER
+    );
+    CREATE TABLE usage_daily_rollups (
+      date TEXT, app_type TEXT, provider_id TEXT, model TEXT, request_count INTEGER,
+      input_tokens INTEGER, output_tokens INTEGER, cache_read_tokens INTEGER, cache_creation_tokens INTEGER,
+      total_cost_usd TEXT, avg_latency_ms REAL
+    );
+  `);
+  db.prepare('INSERT INTO session_log_sync VALUES (?, ?)').run(`C:\\Users\\${user}\\.claude\\projects\\a.jsonl`, 1);
+  db.prepare('INSERT INTO usage_daily_rollups VALUES (?,?,?,?,?,?,?,?,?,?,?)')
+    .run(date, 'claude', 'kimi-coding', 'k3', count, input, 200, 0, 0, '0.0', 0);
+  db.close();
+  return file;
+}
+
+test('跨设备汇总并存：同一天两台设备各一行，读取 SUM 即叠加', () => {
+  const fileA = makeRollupCcDb('licy', { count: 10, input: 1000 });
+  const fileB = makeRollupCcDb('18336', { count: 6, input: 600 });
+  const store = stubStore({});
+  try {
+    importCcSwitch(store, fileA, null, null, { full: true });
+    importCcSwitch(store, fileB, null, null, { full: true });
+    const rows = materializeRollups(store.rollups.filter((r) => r.source === 'cc-switch'));
+    // 两台设备的指纹不同 → 两个不同的 session_id → 两行并存
+    assert.equal(rows.length, 2, '同一天两台设备必须是两行');
+    const sessions = rows.map((r) => r.sessionId).sort();
+    assert.match(sessions[0], /^dev-[0-9a-f]{8}$/);
+    assert.match(sessions[1], /^dev-[0-9a-f]{8}$/);
+    assert.notEqual(sessions[0], sessions[1], '两台设备的指纹必须不同，否则仍会互相覆盖');
+    // 叠加：请求数 / token 相加
+    const totalReq = rows.reduce((s, r) => s + r.requests, 0);
+    const totalIn = rows.reduce((s, r) => s + r.input, 0);
+    assert.equal(totalReq, 16);
+    assert.equal(totalIn, 1600);
+  } finally {
+    fs.unlinkSync(fileA);
+    fs.unlinkSync(fileB);
+  }
+});
+
+test('同一台设备重复导入：只覆盖自己那行，不翻倍', () => {
+  const fileB = makeRollupCcDb('18336', { count: 6, input: 600 });
+  const store = stubStore({});
+  try {
+    importCcSwitch(store, fileB, null, null, { full: true });
+    importCcSwitch(store, fileB, null, null, { full: true });
+    const rows = materializeRollups(store.rollups.filter((r) => r.source === 'cc-switch'));
+    assert.equal(rows.length, 1, '同一设备同一天只能一行（同 key 覆盖）');
+    assert.equal(rows[0].requests, 6, '重复导入不累加');
+    assert.equal(rows[0].input, 600);
+  } finally {
+    fs.unlinkSync(fileB);
+  }
+});
+
+test('本机自动同步（非 full）不带设备前缀，保持 session_id 为空', () => {
+  const fileA = makeRollupCcDb('licy', { count: 3 });
+  const store = stubStore({});
+  try {
+    importCcSwitch(store, fileA, null, null); // 不传 full
+    const rows = store.rollups.filter((r) => r.source === 'cc-switch');
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].sessionId, '', '本机行必须仍为空，保证升级前后单机数据不变');
+  } finally {
+    fs.unlinkSync(fileA);
+  }
+});
+
+test('上传本机自己的文件：指纹相同 → 直接跳过，不产生任何数据', () => {
+  const fileA = makeRollupCcDb('licy', { count: 10 });
+  const store = stubStore({});
+  try {
+    // 上传的文件与本机库是同一个人目录 → 指纹一致
+    const result = importCcSwitch(store, fileA, null, null, { full: true, localCcPath: fileA });
+    assert.equal(result.sameDevice, true, '应识别为本机文件');
+    assert.equal(result.imported, 0);
+    assert.equal(result.rollupDays, 0);
+    assert.equal(store.rollups.length, 0, '不得写入任何汇总行（否则同一天会被算两遍）');
+    assert.equal(store.usage.length, 0, '明细也不写');
+  } finally {
+    fs.unlinkSync(fileA);
+  }
+});
+
+test('上传别的设备的文件：指纹不同 → 正常导入（不被误判为本机）', () => {
+  const fileLocal = makeRollupCcDb('licy', { count: 10 });
+  const fileOther = makeRollupCcDb('18336', { count: 6 });
+  const store = stubStore({});
+  try {
+    const result = importCcSwitch(store, fileOther, null, null, { full: true, localCcPath: fileLocal });
+    assert.notEqual(result.sameDevice, true, '不是本机文件，不能跳过');
+    assert.equal(result.rollupDays, 1);
+    const rows = store.rollups.filter((r) => r.source === 'cc-switch');
+    assert.equal(rows.length, 1);
+    assert.match(rows[0].sessionId, /^dev-[0-9a-f]{8}$/);
+  } finally {
+    fs.unlinkSync(fileLocal);
+    fs.unlinkSync(fileOther);
+  }
+});
+
+test('本机库不存在时不算本机文件，按普通导入处理', () => {
+  const fileOther = makeRollupCcDb('18336', { count: 6 });
+  const store = stubStore({});
+  try {
+    const result = importCcSwitch(store, fileOther, null, null, { full: true, localCcPath: path.join(os.tmpdir(), 'no-such-cc-db.db') });
+    assert.notEqual(result.sameDevice, true);
+    assert.equal(result.rollupDays, 1);
+  } finally {
+    fs.unlinkSync(fileOther);
+  }
+});
