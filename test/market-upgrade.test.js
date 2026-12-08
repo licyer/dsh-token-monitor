@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   upgradeErrorText, overlayInstall, resolveOwnProfile, readInstalledVersion,
-  channelOf, semverEqual, upgradePlugin, versionInfo, pluginArgsFor,
+  channelOf, semverEqual, semverGt, hasUpdateOf, upgradePlugin, versionInfo, pluginArgsFor,
   noteProgressLine, upgradeProgressSnapshot, PLUGIN_NAME,
 } from '../lib/util/market-upgrade.js';
 
@@ -44,6 +44,23 @@ test('channelOf / semverEqual：渠道与版本比较', () => {
   assert.equal(semverEqual('1.1.1', '1.1.1'), true);
   assert.equal(semverEqual('1.1.1', '1.1.2'), false);
   assert.equal(semverEqual(null, '1.1.1'), false);
+});
+
+test('semverGt / hasUpdateOf：只有更高版本才算可升级', () => {
+  assert.equal(semverGt('1.2.4', '1.2.3'), true);
+  assert.equal(semverGt('1.2.3', '1.2.3'), false);
+  assert.equal(semverGt('1.2.2', '1.2.3'), false);
+  assert.equal(semverGt('1.10.0', '1.9.9'), true, '按数值比较而非字符串');
+  assert.equal(semverGt('2.0.0', '1.99.99'), true);
+  assert.equal(semverGt('1.2', '1.2.0'), false, '缺段补 0');
+  assert.equal(semverGt('', '1.2.3'), false);
+  assert.equal(semverGt('bad', '1.2.3'), false);
+
+  assert.equal(hasUpdateOf('1.2.4', '1.2.3'), true);
+  assert.equal(hasUpdateOf('1.2.3', '1.2.3'), false, '同版本不算');
+  assert.equal(hasUpdateOf('1.2.2', '1.2.3'), false, '回滚发布（latest 更低）不提示');
+  assert.equal(hasUpdateOf(null, '1.2.3'), false);
+  assert.equal(hasUpdateOf('1.2.4', null), true, '未装版本时只要有 latest 就算可升级');
 });
 
 test('upgradeErrorText：只翻译本模块会产出的 code，其余走通用兜底', () => {
