@@ -144,6 +144,7 @@ providers:
 | `opencode-go` | 订阅额度 | 5h / 7d / 30d（百分比与重置倒计时） | ✅ 已验证 |
 | `commandcode` | 订阅额度 | 5h / 7d / 计费周期窗口（百分比与重置倒计时；结转额度单独显示） | ✅ 已验证 |
 | `openrouter` | 按量余额 | 积分余额（1 积分 = $1）+ 本月/总消耗 | ✅ 已验证 |
+| `skyapi` | 按量余额 | 第三方中转站（OpenAI 兼容 `/v1/usage`）：余额 + 已用金额 | ✅ 已验证 |
 | `glm-code-plan` | 订阅额度 | 智谱 Coding 套餐 5h / 7d 用量百分比（bigmodel.cn，含重置时间）；一条覆盖 DSH 原生路由与 pi-ai 渠道 `zai-coding-cn`（凭证 `GLM_CODE_PLAN_API_KEY` 或 `ZAI_CODING_CN_API_KEY`） | ✅ 已验证 |
 | `minimax` / `minimax-cn` | 订阅额度 | 5h / 7d 用量百分比 | ⚠️ 待真实 key 验证 |
 | `zai` | 订阅额度 | 5h / 7d 用量百分比（国际站 api.z.ai，窗口自动识别，含重置时间） | ⚠️ 待真实 key 验证 |
