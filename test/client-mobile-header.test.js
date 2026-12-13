@@ -220,6 +220,12 @@ test('模型定价：手机短说明 + 卡片列表（编辑仍走表格）', ()
   assert.match(src, /if \(mobile && draft\) \{[\s\S]{0,120}?body = mobileEditCard\(\)/, '编辑态走卡片而非表格');
 });
 
+test('徽标弹层：按设备加 class，桌面窄窗仍用原下拉', () => {
+  assert.match(src, /className: "tm-menu" \+ \(IS_MOBILE_UA \? " tm-menu-mobile" : ""\)/, '手机才加 class');
+  assert.match(src, /\.tm-menu\.tm-menu-mobile\{position:fixed!important;left:50%!important/, '手机弹层居中定宽');
+  assert.equal(/@media \(max-width:640px\)\{[^}]*\.tm-menu\{/.test(src), false, '弹层规则不再放在视口媒体查询里');
+});
+
 test('分页与表格：手机端整排收紧、可折行，表格字号 11px', () => {
   assert.match(src, /minWidth: dense \? "20px" : "24px"/, '分页按钮 24px（dense 20px）');
   assert.match(src, /flexWrap: "nowrap", fontSize: mobile \? "10px" : "11px"/, '分页不折行');
