@@ -123,3 +123,15 @@ test('趋势图：手机高度 200、隐藏说明、图例紧凑、X 轴防重�
   assert.match(src, /padding: "2px 6px", fontSize: "10px", lineHeight: "16px", borderRadius: "5px"/, '切换按钮与字号一起缩小');
   assert.match(src, /h\(DailyTrend, \{ data: trend, mobile: mobile \}\)/, '调用处传 mobile');
 });
+
+test('消耗热力：手机只看最近 6 个月、说明换成近半年、月份只显示月', () => {
+  assert.match(src, /var mobile = !!\(props && props\.mobile\);\s*\n\s*\/\/ 手机只看最近 6 个月/, '热力组件接 mobile');
+  assert.match(src, /var start = days\.length > 182 \? days\[days\.length - 182\] : days\[0\];/, '按 dayList 末尾切最近 182 天（≈26 周）');
+  assert.match(src, /rangeEnd: isFinite\(endMs\) \? localDay\(endMs\) : agg\.rangeEnd,/, '裁剪后的结束日一并回写');
+  assert.match(src, /var s = Date\.parse\(viewAgg\.rangeStart\)/, '周数按裁剪范围算');
+  assert.match(src, /buildCalendarOption\(viewAgg, bg, layout\.cell, mobile\)/, '图表用裁剪视图 + compact');
+  assert.match(src, /"heat\.noteMobile": "（不受筛选条件影响）"/, '手机文案只留「不受筛选条件影响」');
+  assert.match(src, /t\(mobile \? "heat\.noteMobile" : "heat\.note"\)/, '手机用短文案');
+  assert.match(src, /if \(compact\) return mmNum > 0 \? String\(mmNum\) \+ \(LANG === "zh" \? "月" : ""\) : "";/, '月份标签只显示月');
+  assert.match(src, /h\(CalendarHeatmap, \{ rows: calRows, mobile: mobile \}\)/, '调用处传 mobile');
+});
