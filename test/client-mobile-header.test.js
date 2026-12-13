@@ -208,6 +208,16 @@ test('热力图：手机周一为起始、字号小一号、左右留白收紧�
   assert.match(src, /var lead = \(new Date\(s\)\.getDay\(\) \+ 6\) % 7;/, '按周一对齐列数，避免末尾留白');
 });
 
+test('模型定价：手机短说明 + 卡片列表（编辑仍走表格）', () => {
+  assert.match(src, /"settings\.pricing\.hintMobile": "（单价 \/ 百万 token）"/, '手机短说明');
+  assert.match(src, /t\(mobile \? "settings\.pricing\.hintMobile" : "settings\.pricing\.hint"\)/, '标题说明按端切换');
+  assert.match(src, /var mobileCard = function \(row\)/, '卡片渲染函数');
+  assert.match(src, /if \(mobile && rows && rows\.length && !draft\)/, '只读态用卡片，编辑态仍用表格');
+  assert.match(src, /h\(ModelPricingPanel, \{ mobile: mobile \}\)/, '调用处传 mobile');
+  assert.match(src, /var mobileEditCard = function \(\)/, '编辑用卡片表单');
+  assert.match(src, /if \(mobile && draft\) \{[\s\S]{0,120}?body = mobileEditCard\(\)/, '编辑态走卡片而非表格');
+});
+
 test('分页与表格：手机端整排收紧、可折行，表格字号 11px', () => {
   assert.match(src, /minWidth: dense \? "20px" : "24px"/, '分页按钮 24px（dense 20px）');
   assert.match(src, /flexWrap: "nowrap", fontSize: mobile \? "10px" : "11px"/, '分页不折行');
