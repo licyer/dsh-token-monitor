@@ -195,6 +195,19 @@ test('数据来源：手机 4 列（来源/更新/同步/操作），说明与�
   assert.match(src, /tableLayout: "fixed", minWidth: mobile \? "450px" : undefined/, '表格手机最小宽 450');
 });
 
+test('请求记录 / 使用排行的表格横滑也隐藏滚动条', () => {
+  assert.match(src, /className: "tm-table-scroll", style: \{ overflowX: "auto" \}/, '表格滚动容器带 class');
+  assert.match(src, /\.tm-table-scroll\{scrollbar-width:none/, '隐藏滚动条样式');
+});
+
+test('热力图：手机周一为起始、字号小一号、左右留白收紧且列数与周对齐', () => {
+  assert.match(src, /firstDay: 1/, '周一为每周第一天');
+  assert.match(src, /fontSize: compact \? 9 : 10/, '标签字号小一号');
+  assert.match(src, /left: compact \? 26 : 44/, '手机左留白 26');
+  assert.match(src, /right: compact \? 6 : 12/, '手机右留白 6');
+  assert.match(src, /var lead = \(new Date\(s\)\.getDay\(\) \+ 6\) % 7;/, '按周一对齐列数，避免末尾留白');
+});
+
 test('分页与表格：手机端整排收紧、可折行，表格字号 11px', () => {
   assert.match(src, /minWidth: dense \? "20px" : "24px"/, '分页按钮 24px（dense 20px）');
   assert.match(src, /flexWrap: "nowrap", fontSize: mobile \? "10px" : "11px"/, '分页不折行');
