@@ -135,3 +135,73 @@ test('消耗热力：手机只看最近 6 个月、说明换成近半年、月�
   assert.match(src, /if \(compact\) return mmNum > 0 \? String\(mmNum\) \+ \(LANG === "zh" \? "月" : ""\) : "";/, '月份标签只显示月');
   assert.match(src, /h\(CalendarHeatmap, \{ rows: calRows, mobile: mobile \}\)/, '调用处传 mobile');
 });
+
+test('页签按钮：手机端缩小内边距与字号（桌面保持原样）', () => {
+  assert.match(src, /padding: "3px 8px", fontSize: "11px", lineHeight: "16px", borderRadius: "5px"/, '页签按钮缩小');
+  assert.match(src, /var tabStyle = mobile\s*\n\s*\? Object\.assign\(\{\}, S\.usageTab/, '仅手机走紧凑分支');
+  assert.match(src, /className: "tm-usage-tab"/, '页签带专用 class（便于压住 hover 直角）');
+  assert.match(src, /\.tm-usage-tab::before,\.tm-usage-tab::after\{display:none!important\}/, '清掉宿主伪元素悬浮层');
+  assert.match(src, /\.tm-usage-tab:focus\{outline:none\}/, '鼠标点击不残留方形焦点框');
+});
+
+test('面板说明：手机只留「不受筛选条件影响」，数据来源不变', () => {
+  assert.match(src, /"note\.noFilter": "（不受筛选条件影响）"/, '共用短文案');
+  assert.match(src, /手机：说明整段去掉/, '供应商统计手机整段去掉说明');
+  assert.match(src, /t\(mobile \? "note\.noFilter" : "rank\.note"\)/, '使用排行用短文案');
+  assert.match(src, /t\(props\.mobile \? "note\.noFilter" : "rec\.note"\)/, '请求记录用短文案');
+  assert.equal(/note\.noFilter[\s\S]{0,40}src\.note/.test(src), false, '数据来源未改动');
+});
+
+test('三处标题与说明间距与热力图一致（gap 0 + 说明左移 2px）', () => {
+  assert.match(src, /h\("div", \{ style: mobile \? Object\.assign\(\{\}, S\.panelTitleRow, \{ gap: "0px" \}\) : S\.panelTitleRow \}/, '供应商统计');
+  const matches = src.match(/marginLeft: (mobile|props\.mobile) \? "-2px" : undefined/g) || [];
+  assert.ok(matches.length >= 3, '供应商统计 / 使用排行 / 请求记录 三处（实际 ' + matches.length + '）');
+});
+
+test('请求记录：手机 7 列，表格可横滑', () => {
+  assert.match(src, /created_at: "24%", model: "20%"/, '时间 22% → 24%');
+  assert.match(src, /input_tokens: "10%"/, '新增输入 12% → 10%');
+  assert.match(src, /cache_read_tokens: "12%"/, '缓存读保留');
+  assert.match(src, /output_tokens: "10%"/, '输出 12% → 10%');
+  assert.match(src, /cost_usd: "12%", tps: "12%"/, 'TPS 10% → 12%');
+  assert.match(src, /columns = columns\.filter\(function \(c\) \{ return keep\[c\.key\]; \}\)/, '其余列不渲染');
+  assert.match(src, /mobileMinWidth: "520px"/, '记录表最小宽 520');
+});
+
+test('使用排行：手机只保留 4 列（名称 + 总消耗 + 费用 + 请求次数）', () => {
+  assert.match(src, /var keepRank = \{ tokens: "24%", cost_usd: "20%", requests: "20%" \}/, '指标占比 24/20/20');
+  assert.match(src, /nameCol\(dim, DIM_LABEL\[dim\], "36%"\)/, '名称列 36%');
+  assert.match(src, /\} else if \(dim === "model"\) \{/, 'mobile 与维度分支同链，手机不追加组合列');
+});
+
+test('两处右侧按钮：手机端与趋势/页签同尺寸', () => {
+  const matches = src.match(/padding: "2px 6px", fontSize: "10px", lineHeight: "16px", borderRadius: "5px"/g) || [];
+  assert.ok(matches.length >= 3, '趋势 / 供应商统计 / 排行维度 三处按钮同尺寸（实际 ' + matches.length + '）');
+});
+
+test('分页与表格：手机端整排收紧、可折行，表格字号 11px', () => {
+  assert.match(src, /minWidth: dense \? "20px" : "24px"/, '分页按钮 24px（dense 20px）');
+  assert.match(src, /flexWrap: "nowrap", fontSize: mobile \? "10px" : "11px"/, '分页不折行');
+  assert.match(src, /mobile \? null : h\("input", \{/, '手机隐藏页码输入');
+  assert.match(src, /mobile \? null : h\("button", \{[\s\S]{0,120}?onClick: jump/, '手机隐藏跳转按钮');
+  assert.match(src, /minWidth: mobile \? "58px" : "76px"/, '每页条数下拉收窄');
+  assert.match(src, /var tdStyle = mobile \? Object\.assign\(\{\}, S\.usageTd, \{ fontSize: "11px", padding: "4px 4px"/, '单元格 11px 紧凑');
+  assert.match(src, /fontSize: mobile \? "11px" : "12px", tableLayout: "fixed"/, '表格字号随端切换');
+  assert.match(src, /rows: data\.rows, mobile: props\.mobile/, '记录表接 mobile');
+  assert.match(src, /rows: pageRows, mobile: props\.mobile/, '排行表接 mobile');
+  assert.match(src, /minWidth: mobile \? \(props\.mobileMinWidth \|\| "620px"\) : undefined/, '手机表格最小宽可配（默认 620）');
+  assert.match(src, /props\.mobile \? "5" : "10"/, '手机默认每页 5 条');
+  assert.match(src, /return \[1, "…", totalPages\];/, '普通面板显示 1 … N');
+  assert.match(src, /var raw = \[1, page, totalPages\];/, 'dense 面板保留首页/当前页/末页');
+  assert.match(src, /if \(page <= 2\) raw\.push\(2\);/, '首页附近补第 2 页 → 1 2 … N');
+  assert.match(src, /if \(page >= totalPages - 1\) raw\.push\(totalPages - 1\);/, '末页附近补 N-1 → 1 … N-1 N');
+  const densePasses = src.match(/dense: props\.mobile,/g) || [];
+  assert.ok(densePasses.length >= 2, '请求记录与使用排行都传 dense（实际 ' + densePasses.length + '）');
+  assert.match(src, /id: "5", label: "5"/, '每页条数含 5');
+  assert.match(src, /mobileMinWidth: "360px"/, '排行表最小宽 360（列更紧凑）');
+  assert.match(src, /h\(EChart, \{ option: option, serialized: serialized, height: 200 \}\)/, '供应商统计手机高度 200');
+  assert.match(src, /className: "tm-bars-scroll", style: \{ overflowX: "auto"/, '供应商统计可横向滚动');
+  assert.match(src, /Math\.max\(320, data\.providers\.length \* 94 \+ 48\)/, '每个供应商留 94px 最小宽');
+  assert.match(src, /injectCss\("tm-bars-scroll"/, '图区滚动条隐藏');
+  assert.equal(/fmtRecordTimeShort/.test(src), false, '时间列恢复完整格式（横滑后无需缩写）');
+});
