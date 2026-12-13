@@ -110,3 +110,16 @@ test('页边距与块间距：手机 10/10/底部 +14，块间距 10', () => {
   assert.match(src, /gap: mobile \? "10px" : "12px"/, '块与块之间手机 10px');
   assert.match(src, /padding: "16px 20px calc\(var\(--dsh-composer-height, 152px\) \+ 24px\)"/, '桌面页边距未变');
 });
+
+test('趋势图：手机高度 200、隐藏说明、图例紧凑、X 轴防重叠、触摸吸附', () => {
+  assert.match(src, /h\(EChart, \{ option: option, serialized: serialized, height: mobile \? 200 : 300 \}\)/, '手机高度 200');
+  assert.match(src, /buildTrendOption\(data, metric, mobile\)/, '手机走 compact 分支');
+  assert.match(src, /!mobile[\s\S]{0,140}?t\("trend\.note"\)[\s\S]{0,40}?: null,/, '手机隐藏说明');
+  assert.match(src, /itemGap: compact \? 8 : 16/, '图例间距紧凑');
+  assert.match(src, /itemWidth: compact \? 8 : 10/, '图例图标紧凑');
+  assert.match(src, /textStyle: \{ fontSize: compact \? 10 : 11, color: axisColor \}/, '图例字号紧凑');
+  assert.match(src, /hideOverlap: true/, 'X 轴标签防重叠');
+  assert.match(src, /axisPointer: \{ snap: true \}/, '触摸吸附');
+  assert.match(src, /padding: "2px 6px", fontSize: "10px", lineHeight: "16px", borderRadius: "5px"/, '切换按钮与字号一起缩小');
+  assert.match(src, /h\(DailyTrend, \{ data: trend, mobile: mobile \}\)/, '调用处传 mobile');
+});
