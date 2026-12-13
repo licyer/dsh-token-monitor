@@ -92,3 +92,21 @@ test('筛选控件：等分靠 flex:1 1 0，且不再设 width:100%（否则内�
   assert.match(body, /paddingLeft: props\.mobile \? "6px" : "10px"/, '标签左内边距收紧到 6px');
   assert.match(body, /btnStyle\.padding = "3px 4px"/, '按钮内边距收紧');
 });
+
+test('统计卡：手机两列压缩，桌面保持原样（无对比标题/四列方案）', () => {
+  assert.match(src, /usageStatGridMobile: \{ display: "grid", gridTemplateColumns: "repeat\(2, minmax\(0, 1fr\)\)", gap: "6px" \}/);
+  assert.match(src, /if \(props\.compact\)/, '卡片有 compact 分支');
+  assert.match(src, /padding: "8px 10px"/, '紧凑内边距');
+  assert.match(src, /fontSize: "16px", lineHeight: "20px"/, '数值 16px');
+  assert.match(src, /var cards = statCards\(mobile\);/, '手机才传 compact');
+  assert.match(src, /key: "all", style: S\.usageStatGridMobile \}, cards\)/, '手机 8 张同一个网格（行距统一 6px）');
+  assert.match(src, /: \[h\("div", \{ key: "all", style: S\.usageStatGridWide \}, cards\)\]/, '桌面 8 张一个网格（行距=列距=8px）');
+  assert.match(src, /usageStatGridWide: \{ display: "grid", gridTemplateColumns: "repeat\(4, minmax\(0, 1fr\)\)", gap: "8px" \}/, '桌面固定一行 4 个');
+  assert.equal(/usageStatGridA|usageStatCaption|四列紧凑/.test(src), false, '对比用的四列布局/标题已移除');
+});
+
+test('页边距与块间距：手机 10/10/底部 +14，块间距 10', () => {
+  assert.match(src, /padding: "10px 10px calc\(var\(--dsh-composer-height, 152px\) \+ 14px\)"/, '手机页边距');
+  assert.match(src, /gap: mobile \? "10px" : "12px"/, '块与块之间手机 10px');
+  assert.match(src, /padding: "16px 20px calc\(var\(--dsh-composer-height, 152px\) \+ 24px\)"/, '桌面页边距未变');
+});
