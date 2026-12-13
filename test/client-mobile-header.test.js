@@ -226,6 +226,11 @@ test('徽标弹层：按设备加 class，桌面窄窗仍用原下拉', () => {
   assert.equal(/@media \(max-width:640px\)\{[^}]*\.tm-menu\{/.test(src), false, '弹层规则不再放在视口媒体查询里');
 });
 
+test('切换时间窗/筛选时刷新按钮进入刷新中状态', () => {
+  assert.match(src, /if \(silent\) setRefreshing\(true\);/, '静默重载时置为刷新中');
+  assert.match(src, /setRefreshing\(false\); \/\/ 手动刷新结束/, '加载完成统一清除');
+});
+
 test('分页与表格：手机端整排收紧、可折行，表格字号 11px', () => {
   assert.match(src, /minWidth: dense \? "20px" : "24px"/, '分页按钮 24px（dense 20px）');
   assert.match(src, /flexWrap: "nowrap", fontSize: mobile \? "10px" : "11px"/, '分页不折行');
