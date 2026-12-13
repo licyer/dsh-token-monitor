@@ -221,7 +221,8 @@ test('模型定价：手机短说明 + 卡片列表（编辑仍走表格）', ()
 });
 
 test('徽标弹层：按设备加 class，桌面窄窗仍用原下拉', () => {
-  assert.match(src, /className: "tm-menu" \+ \(IS_MOBILE_UA \? " tm-menu-mobile" : ""\)/, '手机才加 class');
+  assert.match(src, /className: "tm-menu" \+ \(isMobileDevice \? " tm-menu-mobile" : ""\)/, '手机才加 class');
+  assert.match(src, /typeof props\.useMobile === "function"[\s\S]{0,120}IS_MOBILE_UA/, '优先用官方 useMobile，缺失时回退 UA');
   assert.match(src, /\.tm-menu\.tm-menu-mobile\{position:fixed!important;left:50%!important/, '手机弹层居中定宽');
   assert.equal(/@media \(max-width:640px\)\{[^}]*\.tm-menu\{/.test(src), false, '弹层规则不再放在视口媒体查询里');
 });
