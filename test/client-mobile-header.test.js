@@ -179,6 +179,22 @@ test('两处右侧按钮：手机端与趋势/页签同尺寸', () => {
   assert.ok(matches.length >= 3, '趋势 / 供应商统计 / 排行维度 三处按钮同尺寸（实际 ' + matches.length + '）');
 });
 
+test('数据来源：手机 4 列（来源/更新/同步/操作），说明与目录进提示', () => {
+  assert.match(src, /"src\.noteMobile": "（数据同步 5 分钟一次）"/, '手机短说明');
+  assert.match(src, /t\(mobile \? "src\.noteMobile" : "src\.note"\)/, '标题说明按端切换');
+  assert.match(src, /width: mobile \? "20%" : "9%"/, '来源列手机 20%');
+  assert.match(src, /width: mobile \? "35%" : "14%"/, '最近更新手机 35%');
+  assert.match(src, /width: mobile \? "13%" : "6%"/, '最近同步手机 13%');
+  assert.match(src, /width: mobile \? "32%" : "15%"/, '操作手机 32%');
+  assert.match(src, /mobile \? null : h\("th", \{ style: Object\.assign\(\{\}, S\.usageTh, \{ width: "34%" \}\) \}, t\("src\.col\.desc"\)\)/, '说明列表头手机隐藏');
+  assert.match(src, /data-tip": t\("src\.dshDesc"\) \+ "\\n" \+ \(sources \? sources\.dshSessions/, 'DSH 来源列合并说明与目录提示');
+  assert.match(src, /data-tip": t\("src\.ccDesc"\) \+ "\\n" \+ \(sources \? sources\.ccSwitchDb/, 'CC 来源列合并说明与目录提示');
+  assert.match(src, /className: mobile \? "tm-src-card" : undefined, style: S\.usageCard/, '横滑 class 只给手机');
+  assert.match(src, /\.tm-src-card\{overflow-x:auto;/, '卡片横滑（仅手机套 class）');
+  assert.match(src, /\.tm-src-card>div:first-child\{position:sticky;left:0/, '标题行 sticky，视觉上不随横滑移动');
+  assert.match(src, /tableLayout: "fixed", minWidth: mobile \? "450px" : undefined/, '表格手机最小宽 450');
+});
+
 test('分页与表格：手机端整排收紧、可折行，表格字号 11px', () => {
   assert.match(src, /minWidth: dense \? "20px" : "24px"/, '分页按钮 24px（dense 20px）');
   assert.match(src, /flexWrap: "nowrap", fontSize: mobile \? "10px" : "11px"/, '分页不折行');
