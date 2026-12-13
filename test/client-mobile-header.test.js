@@ -59,6 +59,7 @@ test('时间窗 split：标签在第 2 行左侧、日期在第 3 行铺满', ()
   assert.match(body, /var split = props\.layout === "split";/);
   assert.match(body, /gridColumn: "1", order: 1, display: "flex", gap: "6px"/, '标签占第 1 列，间距与第一行筛选一致');
   assert.match(body, /flex: "1 1 0"/, '四个标签等分');
+  assert.match(body, /padding: "3px 6px", fontSize: "11px", lineHeight: "16px", borderRadius: "5px"/, '时间标签与页签/筛选同字号');
   assert.match(body, /className: "tm-date-cell", style: \{ gridColumn: "1 \/ -1", order: 3/, '日期独占下一行');
   assert.match(body, /width: "100%", justifyContent: "center"/, '日期按钮铺满整行');
   assert.equal(/compactDateText/.test(body), false, '日期不缩写');
@@ -91,6 +92,7 @@ test('筛选控件：等分靠 flex:1 1 0，且不再设 width:100%（否则内�
   assert.equal(/rootStyle\.width = "100%"/.test(body), false);
   assert.match(body, /paddingLeft: props\.mobile \? "6px" : "10px"/, '标签左内边距收紧到 6px');
   assert.match(body, /btnStyle\.padding = "3px 4px"/, '按钮内边距收紧');
+  assert.match(body, /maxWidth: "calc\(100vw - 32px\)"/, '下拉菜单宽度不超视口');
 });
 
 test('统计卡：手机两列压缩，桌面保持原样（无对比标题/四列方案）', () => {
@@ -186,10 +188,10 @@ test('数据来源：手机 4 列（来源/更新/同步/操作），说明与�
   assert.match(src, /width: mobile \? "35%" : "14%"/, '最近更新手机 35%');
   assert.match(src, /width: mobile \? "13%" : "6%"/, '最近同步手机 13%');
   assert.match(src, /width: mobile \? "32%" : "15%"/, '操作手机 32%');
-  assert.match(src, /mobile \? null : h\("th", \{ style: Object\.assign\(\{\}, S\.usageTh, \{ width: "34%" \}\) \}, t\("src\.col\.desc"\)\)/, '说明列表头手机隐藏');
+  assert.match(src, /mobile \? null : h\("th", \{ style: Object\.assign\(\{\}, srcTh, \{ width: "34%" \}\) \}, t\("src\.col\.desc"\)\)/, '说明列表头手机隐藏');
   assert.match(src, /data-tip": t\("src\.dshDesc"\) \+ "\\n" \+ \(sources \? sources\.dshSessions/, 'DSH 来源列合并说明与目录提示');
   assert.match(src, /data-tip": t\("src\.ccDesc"\) \+ "\\n" \+ \(sources \? sources\.ccSwitchDb/, 'CC 来源列合并说明与目录提示');
-  assert.match(src, /className: mobile \? "tm-src-card" : undefined, style: S\.usageCard/, '横滑 class 只给手机');
+  assert.match(src, /className: mobile \? "tm-src-card" : undefined, style: cardS/, '横滑 class 只给手机');
   assert.match(src, /\.tm-src-card\{overflow-x:auto;/, '卡片横滑（仅手机套 class）');
   assert.match(src, /\.tm-src-card>div:first-child\{position:sticky;left:0/, '标题行 sticky，视觉上不随横滑移动');
   assert.match(src, /tableLayout: "fixed", minWidth: mobile \? "450px" : undefined/, '表格手机最小宽 450');
