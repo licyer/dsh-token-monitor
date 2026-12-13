@@ -92,14 +92,13 @@ test('DeviceGate：没有 useMobile 时用自算 UA 结论', () => {
   assert.equal(element.tag, DeviceWithUA, '0.2.2 走 UA 分支');
 });
 
-test('usageLayoutStyles：当前手机与电脑返回同一份样式（视觉零变化）', () => {
+test('usageLayoutStyles：桌面端仍返回原样式对象（零变化）', () => {
   assert.equal(usageLayoutStyles(false).usageRoot, S.usageRoot);
-  assert.equal(usageLayoutStyles(true).usageRoot, S.usageRoot);
 });
 
 test('链路：UsageView 经 DeviceGate 传 mobile，UsageBody 用 usageLayoutStyles，根容器吃 layout.usageRoot', () => {
   assert.match(src, /function UsageView\(props\) \{[\s\S]{0,400}DeviceGate/, 'UsageView 经 DeviceGate 判定环境');
-  assert.match(src, /function UsageBody\(props\) \{[\s\S]{0,400}usageLayoutStyles\(!!\(props && props\.mobile\)\)/, 'UsageBody 用 usageLayoutStyles 取样式');
+  assert.match(src, /function UsageBody\(props\) \{[\s\S]{0,400}usageLayoutStyles\(mobile\)/, 'UsageBody 用 usageLayoutStyles 取样式');
   assert.match(src, /className: "tm-usage-scroll", style: layout\.usageRoot/, '根容器使用 layout.usageRoot');
   assert.match(src, /\}, UsageView\);/, 'slot 注册仍指向 UsageView');
 });
