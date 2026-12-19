@@ -96,6 +96,10 @@ test('model → vendor（表内优先，其次前缀推断）', () => {
 test('model → provider（默认归属，用于补缺）', () => {
   assert.equal(providerOfModel('k3'), 'kimi-coding');
   assert.equal(providerOfModel('deepseek-flash'), 'deepseek');
+  // OpenAI 不区分 ChatGPT 订阅与 API 渠道，codex/cc-switch 的新模型都归 openai
+  assert.equal(providerOfModel('gpt-6.3-astra'), 'openai');
+  assert.equal(providerOfModel('gpt-6-luna'), 'openai');
+  assert.equal(providerOfModel('codex-auto-review'), 'openai');
   assert.equal(providerOfModel('未登记的模型'), undefined);
 });
 

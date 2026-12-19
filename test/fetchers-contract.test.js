@@ -32,13 +32,13 @@ test('assertQuotaResult：返回 providerId/billingType 必须与声明一致', 
 
 /* ------------------------------ 注册表自洽 ------------------------------ */
 
-test('注册表：13 家全部登记，键与 id 一致，fetch 是函数', () => {
+test('注册表：14 家全部登记，键与 id 一致，fetch 是函数', () => {
   const keys = Object.keys(FETCHER_SPECS);
-  assert.equal(keys.length, 13);
+  assert.equal(keys.length, 14);
   for (const [key, spec] of Object.entries(FETCHER_SPECS)) {
     assert.equal(spec.id, key, `${key} 的 id 与注册键不一致`);
     assert.equal(typeof spec.fetch, 'function', `${key} 缺 fetch`);
-    assert.ok(['quota', 'balance'].includes(spec.billingType), `${key} billingType 异常`);
+    assert.ok(['quota', 'balance', 'mixed'].includes(spec.billingType), `${key} billingType 异常`);
     assert.ok(Array.isArray(spec.envKeys), `${key} envKeys 不是数组`);
   }
 });
