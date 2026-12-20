@@ -8,7 +8,7 @@
 [![dsh](https://img.shields.io/badge/dsh-0.2.2--rc.1%2B-3964fe)](https://github.com/deepseek-ai/deepseek-harness)
 [![node](https://img.shields.io/badge/node-22.5.0%2B-339933)](https://nodejs.org)
 
-[安装](#安装) · [功能](#功能) · [插件配置](#插件配置) · [供应商适配](#供应商适配) · [常见问题](#常见问题) · [设计](#设计) · [开发](#开发)
+[安装](#安装) · [功能](#功能) · [插件配置](#插件配置) · [阿里云百炼](#阿里云百炼) · [供应商适配](#供应商适配) · [常见问题](#常见问题) · [设计](#设计) · [开发](#开发)
 
 </div>
 
@@ -45,11 +45,11 @@ dsh plugin --profile web add github:licyer/dsh-token-monitor
 
 | 能力 | 说明 |
 | --- | --- |
-| 余量徽标 | 会话头部显示当前模型供应商余量（如 `5h 余 82%`），点击弹详情层 |
+| 余量徽标 | 会话头部显示当前模型供应商余量（如 `5h 余 82%`、`19541.62 Credits`），点击弹详情层 |
 | 用量页签 | 与"对话 / 轨迹"并列：token 用量、估算费用、趋势、热力图、排行、请求明细 |
 | 模型定价 | 内置 DeepSeek 官方价（含高峰倍率与已公布即将生效档），用量页底部可自行维护 / 覆盖；表里没有的模型用 pi-ai 刊例价兜底 |
 | 自动采集 | 自动采集 DSH 会话日志，后台定时 + 手动刷新 |
-| 历史导入 | cc-switch 记录每 5 分钟自动同步；也支持手动上传 `cc-switch.db` 导入（明细 + 历史日汇总），重复导入不产生重复数据 |
+| 历史导入 | cc-switch 记录每 5 分钟自动同步；也支持手动上传 `cc-switch.db` 导入（明细 + 历史日汇总），重复导入不产生重复数据；cc-switch 采集的 DSH 流量会跳过，避免与插件自扫的 DSH 日志双算 |
 | 跨设备同步 | DSH 用量支持导出/导入 JSON 快照（明细 + 聚合），不同设备记录合并到一台设备，幂等不重复 |
 | 语言跟随 | 界面文案跟随 DSH 中文 / 英文切换 |
 
@@ -59,8 +59,11 @@ dsh plugin --profile web add github:licyer/dsh-token-monitor
 
 1. **订阅制**供应商（如 Kimi For Coding）：显示滚动窗口与周额度百分比
 2. **按量付费**供应商（如 DeepSeek 官方）：显示账户余额
+3. **周期绝对额度**（如阿里云百炼 Token Plan 个人版）：徽标直接显示剩余 Credits（如 `19541.62 Credits`），弹层同时保留使用百分比进度条、已用/总额度和重置时间
 
 点击徽标弹出详情层：当前提供方指标、本会话 token 用量、全部提供方折叠区、cc-switch 自动同步失败提示条（仅失败时出现）、更新时间与刷新。
+
+Magpie 本地网关会一次查询多个上游供应商，弹层按上游分别显示卡片。
 
 **告警口径**：只有红一档。订阅额度按**任一时间窗已用 ≥ 90%** 变红（徽标与弹层进度条同一阈值、同步变色）；按量余额按 `余额 ≤ 预警线`（用户没设时默认 5）变红。余额渠道若提供官方充值地址（如 DeepSeek 账号渠道下发的 `topUpUrl`），「充值」直接跳它，否则回退内置地址。
 
@@ -68,7 +71,7 @@ dsh plugin --profile web add github:licyer/dsh-token-monitor
 
 ### 用量页签
 
-顶部筛选（客户端 / 供应商 / 模型级联，供应商按厂商归并）+ 时间窗（当天 / 昨天 / 7 天 / 30 天 / 当月 / 全部 / **自定义区间**），统计卡显示总消耗、请求次数、预估费用、平均 TPS、新增输入、缓存命中、输出、缓存命中率。
+顶部筛选（客户端 / 供应商 / 模型级联，供应商按厂商 / 平台归并）+ 时间窗（当天 / 昨天 / 7 天 / 30 天 / 当月 / 全部 / **自定义区间**），统计卡显示总消耗、请求次数、预估费用、平均 TPS、新增输入、缓存命中、输出、缓存命中率。
 
 > 自定义区间：点「自定义」打开区间日历——点两下选起止日（只点一下 = 单日，含首尾两天，最长 3650 天），左侧有本周 / 上周 / 上月 / 近 90 天 / 今年 / 去年快捷项；服务端按闭区间查询，与预设天数同一个口径——作用于统计卡、使用趋势和筛选下拉。请求记录、使用排行、供应商统计、消耗热力图是"历史全量"视角，不随时间窗变化（与预设天数的既有行为一致）。
 
@@ -132,6 +135,31 @@ providers:
     authPath: C:/Users/you/.codex-as-api/auth.json
 ```
 
+## 阿里云百炼
+
+插件已适配阿里云百炼的**按量计费余额**和 **Token Plan 个人版**额度查询。两者都使用**阿里云 AccessKey** 查询，不是模型 API Key（`sk-...` / `sk-sp-...`）。
+
+### 需要准备
+
+1. 已开通阿里云百炼的阿里云账号；查询 Token Plan 还需要对应的套餐订阅。
+2. 建议为插件单独创建一个 RAM 用户，只勾选「使用永久 AccessKey 访问」，保存 AccessKey ID 和 AccessKey Secret。不建议长期保存主账号 AccessKey。
+3. 按需要给该 RAM 用户授予权限：
+
+   - **查询按量余额**：`AliyunBSSReadOnlyAccess`（费用中心只读；最小权限也可以自定义策略只授予 `bss:DescribeAcccount`）。
+   - **查询 Token Plan 个人版**：`AliyunTokenPlanReadOnlyAccess`、`AliyunBSSReadOnlyAccess`，以及允许 `modelstudio:GenerateCLIAccessToken` 的自定义策略（用于换取查询用量所需的临时控制台 token）。
+   - **百炼控制台账号管理**：在百炼控制台「账号管理」中给该 RAM 用户授予「智能体-操作」页面权限，或直接授予「管理员」。
+4. 使用主账号 AccessKey 查询不需要上面的 RAM 权限配置，但主账号权限范围更大，不建议长期保存。
+
+AccessKey 只在插件的凭证弹窗中填写，保存在本机 `$DSH_HOME/storages/token-monitor/credentials.json`，不会写入 DSH 配置或发给第三方。
+
+### 配置方式
+
+- **按量计费余额**：在 DSH 中配置按量计费模型。Provider ID 必须是 `aliyun-bailian`，模型调用使用百炼按量计费 API Key；插件显示的是阿里云账号级可用额度（`AvailableAmount`），不是单个业务空间余额。
+- **Token Plan 额度**：可使用 DSH 内置 Provider `qwen-token-plan-individual-cn`（中国站个人版）、`qwen-token-plan-cn`（中国站）、`qwen-token-plan-individual` 或 `qwen-token-plan`（国际站）；也可以用自定义 Provider 填写 Token Plan 的 Base URL，插件会按地址识别，不要求固定 Provider ID。当前用量抓取基于个人版接口，团队版未单独验证。
+- 插件按 DSH 中配置的每条 Token Plan Provider 分别显示，不会把多条配置合并成一条；在用量统计中，百炼按量计费、Token Plan 和历史旧 ID `bailian` 都会归到「百炼」平台。
+
+> 图文操作步骤（创建 RAM 用户、配置权限策略、填写 AccessKey、权限报错排查）见 [阿里云百炼余额与 Token Plan 配置教程](docs/tutorials/阿里云百炼余额查询配置教程.md)。
+
 ## 供应商适配
 
 | 提供方 | 类型 | 适配说明 | 验证状态 |
@@ -145,10 +173,12 @@ providers:
 | `commandcode` | 订阅额度 | 5h / 7d / 计费周期窗口（百分比与重置倒计时；结转额度单独显示） | ✅ 已验证 |
 | `openrouter` | 按量余额 | 积分余额（1 积分 = $1）+ 本月/总消耗 | ✅ 已验证 |
 | `skyapi` | 按量余额 | 第三方中转站（OpenAI 兼容 `/v1/usage`）：余额 + 已用金额 | ✅ 已验证 |
+| `magpie` / `magpie-*` / `routing-groups` | 余额 / 订阅额度 | Magpie 本地网关一次查询多个上游，弹层按上游分卡；用量统计归到 Magpie | ✅ 已验证 |
+| `aliyun-bailian` | 按量余额 | 阿里云百炼账号可用额度（BSS `QueryAccountBalance`，AccessKey 认证）；Provider ID 必须为 `aliyun-bailian`，需 BSS 只读权限 | ✅ 已验证 |
+| `qwen-token-plan-cn` / `qwen-token-plan` / `qwen-token-plan-individual-cn` / `qwen-token-plan-individual`（及 Base URL 命中的自定义 Token Plan 路由） | 订阅额度 | 阿里云百炼 Token Plan 个人版月度 Credits 余额（AccessKey 换控制台 token；含剩余 Credits、已用百分比和重置时间）；团队版未单独验证 | ✅ 已验证（个人版） |
 | `glm-code-plan` | 订阅额度 | 智谱 Coding 套餐 5h / 7d 用量百分比（bigmodel.cn，含重置时间）；一条覆盖 DSH 原生路由与 pi-ai 渠道 `zai-coding-cn`（凭证 `GLM_CODE_PLAN_API_KEY` 或 `ZAI_CODING_CN_API_KEY`） | ✅ 已验证 |
 | `minimax` / `minimax-cn` | 订阅额度 | 5h / 7d 用量百分比 | ⚠️ 待真实 key 验证 |
 | `zai` | 订阅额度 | 5h / 7d 用量百分比（国际站 api.z.ai，窗口自动识别，含重置时间） | ⚠️ 待真实 key 验证 |
-| — | — | 未适配 | — |
 
 > **验证状态说明**：✅ = 长期运行、真实响应结构已验证；⚠️ = 已实现并通过 mock 测试，但**未用真实 key 校准**（响应结构以参考实现为准；如需校准请提供宿主日志里的 HTTP 响应摘要——原始响应不再随接口下发）。
 
@@ -182,10 +212,11 @@ providers:
 <details>
 <summary><strong>用量数字变小了 / 和之前对不上？</strong></summary>
 
-常见有两种原因，都不是丢数据：
+常见有三种原因，都不是丢数据：
 
 1. **明细保留期清理**：超过 `retentionDays`（默认 60 天）的**明细**会被定期清理，这是设计行为；历史统计由聚合表继续承载，所以总览、趋势、排行这类聚合口径**不受影响**，只是点不进那么早的单条记录。想留更久就把 `retentionDays` 调大。
 2. **fork 去重**：从某个会话 fork 继续聊时，新会话日志会整段复制父会话历史；插件会跳过这段继承前缀，所以修复后跨会话汇总会比之前**低一点**（此前同一笔调用被计了多次）。
+3. **cc-switch DSH 去重**：旧版本导入 cc-switch 的按天汇总时，把 DSH 自身的用量也导入了，与插件自扫的 DSH 日志重复计算（还会出现 `_dsh_session` / `_dsh_account_session` 之类的伪供应商）。升级后启动会自动清理这部分重复数据。
 
 如果想强制重建：数据来源卡里删除「DSH 会话日志」，插件会清空该源数据与折叠水位，下一轮从头重扫。
 
