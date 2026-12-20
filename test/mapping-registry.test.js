@@ -54,7 +54,7 @@ test('模型归一：未登记返回原名 + known=false，但仍推断厂商', 
   assert.equal(c.known, false);
   assert.equal(c.id, 'qwen3.8-max');
   assert.equal(c.display, 'qwen3.8-max');
-  assert.equal(c.vendor, 'qwen');
+  assert.equal(c.vendor, 'bailian-platform');
 
   const weird = canonicalModel('foo/bar-model-9000');
   assert.equal(weird.known, false);
@@ -77,8 +77,12 @@ test('provider → vendor', () => {
   assert.equal(vendorOfProvider('deepseek-official'), 'deepseek');
   assert.equal(vendorOfProvider('moonshotai-cn'), 'kimi');
   assert.equal(vendorOfProvider('zai-coding-cn'), 'zhipu');
+  assert.equal(canonicalProvider('account:zai-start-plan'), 'zcode');
+  assert.equal(vendorOfProvider('account:zai-start-plan'), 'zhipu');
   assert.equal(vendorOfProvider('chatgpt-codex'), 'openai');
-  assert.equal(vendorOfProvider('aliyun-bailian'), 'qwen');
+  assert.equal(vendorOfProvider('aliyun-bailian'), 'bailian-platform');
+  assert.equal(canonicalProvider('bailian'), 'aliyun-bailian');
+  assert.equal(vendorOfProvider('bailian'), 'bailian-platform');
   // 未登记的提供方：把自身当厂商（红线：不并入 unknown、不改名）
   assert.equal(vendorOfProvider('不存在的'), '不存在的');
   assert.equal(vendorOfProvider(''), 'unknown');

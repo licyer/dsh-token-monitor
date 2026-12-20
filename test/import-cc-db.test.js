@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-import { importCcRollups, importCcSwitch } from '../lib/util/import-cc.js';
+import { importCcRollups, importCcSwitch, removeCcSwitchDshDuplicates } from '../lib/util/import-cc.js';
 
 /** 造一个最小的 cc-switch 库文件。 */
 function makeCcDb({ detail = [], rollups = [] } = {}) {
@@ -102,6 +102,51 @@ test('full 模式：登记独立 kind，并按该 kind 写自己的水位', () =
     assert.equal(log.kind, 'db-rollup-file', 'full 模式用独立 kind 记账（无指纹时）');
     assert.equal(log.watermark, Date.parse('2026-08-18T00:00:00'), '按该 kind 记自己的水位');
   } finally { fs.unlinkSync(dbFile); }
+});
+
+test('汇总导入跳过 cc-switch 的 dsh 行（避免与 dsh-logs 双算），水位照常推进', () => {
+  const dbFile = makeCcDb({
+    rollups: [
+      { date: '2026-12-20', app_type: 'claude', provider_id: '_session', model: 'k3', request_count: 10 },
+      { date: '2026-12-21', app_type: 'dsh', provider_id: '_dsh_account_session', model: 'deepseek-flash', request_count: 999 },
+    ],
+  });
+  const store = stubStore();
+  try {
+    const cc = new DatabaseSync(dbFile, { readOnly: true });
+    const result = importCcRollups(store, cc, null);
+    cc.close();
+    assert.equal(result.importedDays, 1);
+    assert.equal(store.rollups.length, 1, 'dsh 汇总行不得写入');
+    assert.equal(store.rollups[0].client, 'claude');
+    assert.equal(store.rollups[0].requests, 10);
+    const log = store.logs[store.logs.length - 1];
+    assert.equal(log.watermark, Date.parse('2026-12-21T00:00:00'), '跳过行仍推进水位');
+  } finally { fs.unlinkSync(dbFile); }
+});
+
+test('清理旧版 cc-switch DSH 重复行，只删除对应来源和客户端', () => {
+  const db = new DatabaseSync(':memory:');
+  db.exec(`
+    CREATE TABLE usage_requests (source TEXT, client TEXT, request_id TEXT);
+    CREATE TABLE usage_daily_rollups (source TEXT, client TEXT, day TEXT);
+  `);
+  db.exec(`
+    INSERT INTO usage_requests VALUES ('cc-switch', 'dsh', 'old-dsh');
+    INSERT INTO usage_requests VALUES ('dsh-logs', 'dsh', 'keep-log');
+    INSERT INTO usage_daily_rollups VALUES ('cc-switch', 'dsh', '2026-11-20');
+    INSERT INTO usage_daily_rollups VALUES ('cc-switch', 'claude', '2026-11-20');
+    INSERT INTO usage_daily_rollups VALUES ('dsh-logs', 'dsh', '2026-11-20');
+  `);
+  const removed = removeCcSwitchDshDuplicates({ db });
+  assert.deepEqual(removed, { requests: 1, rollups: 1 });
+  assert.deepEqual(db.prepare('SELECT request_id FROM usage_requests').all().map((r) => r.request_id), ['keep-log']);
+  assert.deepEqual(
+    db.prepare('SELECT source, client FROM usage_daily_rollups ORDER BY source, client').all()
+      .map((r) => `${r.source}/${r.client}`),
+    ['cc-switch/claude', 'dsh-logs/dsh'],
+  );
+  db.close();
 });
 
 test('导入 db 文件：明细走独立 kind，且按该 kind 自己的水位增量', () => {

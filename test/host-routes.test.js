@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { hostOf, providerIdForHost, resolveHostRoutes } from '../lib/util/fetchers/host-routes.js';
+import { hostOf, providerIdForHost, resolveHostRoutes, usageProviderId } from '../lib/util/fetchers/host-routes.js';
 
 function loaderCtx(providers, { name = '@deepseek-ai/dsh-llm-pi-ai', disabled = false } = {}) {
   return {
@@ -75,4 +75,7 @@ test('Token Plan：按 Base URL 识别，不依赖自定义 Provider ID', () => 
     },
   }));
   assert.equal(routes.get('aliyum-bailin-token-plan').canonical, 'qwen-token-plan-cn');
+  assert.equal(usageProviderId('aliyum-bailin-token-plan', routes), 'qwen-token-plan-cn');
+  assert.equal(usageProviderId('bailian', routes), 'aliyun-bailian');
+  assert.equal(usageProviderId('deepseek-official', routes), 'deepseek');
 });
