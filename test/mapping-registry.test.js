@@ -78,30 +78,30 @@ test('provider → vendor', () => {
   assert.equal(vendorOfProvider('moonshotai-cn'), 'kimi');
   assert.equal(vendorOfProvider('zai-coding-cn'), 'zhipu');
   assert.equal(vendorOfProvider('chatgpt-codex'), 'openai');
-  assert.equal(vendorOfProvider('bailian'), 'qwen');
+  assert.equal(vendorOfProvider('aliyun-bailian'), 'qwen');
   // 未登记的提供方：把自身当厂商（红线：不并入 unknown、不改名）
   assert.equal(vendorOfProvider('不存在的'), '不存在的');
   assert.equal(vendorOfProvider(''), 'unknown');
 });
 
-test('bailian 映射：固定 id、余额类型、官方入口', () => {
-  assert.equal(canonicalProvider('bailian'), 'bailian');
-  assert.equal(labelOfProvider('bailian', 'zh'), '阿里云百炼');
-  assert.equal(PROVIDERS.bailian.kind, 'balance');
-  assert.equal(PROVIDERS.bailian.fetch, 'bailian');
-  assert.equal(PROVIDERS.bailian.urls.balance, 'https://usercenter2.aliyun.com/home');
-  assert.equal(PROVIDERS.bailian.credential.kind, 'accessKey');
-  assert.equal(PROVIDERS.bailian.credential.missingText.zh, '未配置AccessKey');
-  assert.match(PROVIDERS.bailian.credential.reauthActionLine.zh, /重新配置/);
-  assert.equal(PROVIDERS.bailian.credential.helpParts[1].url, 'https://ram.console.aliyun.com/users');
-  assert.equal(PROVIDERS.bailian.credential.helpParts[1].arrow, undefined);
+test('aliyun-bailian 映射：固定 id、余额类型、官方入口', () => {
+  assert.equal(canonicalProvider('aliyun-bailian'), 'aliyun-bailian');
+  assert.equal(labelOfProvider('aliyun-bailian', 'zh'), '阿里云百炼');
+  assert.equal(PROVIDERS['aliyun-bailian'].kind, 'balance');
+  assert.equal(PROVIDERS['aliyun-bailian'].fetch, 'aliyun-bailian');
+  assert.equal(PROVIDERS['aliyun-bailian'].urls.balance, 'https://usercenter2.aliyun.com/home');
+  assert.equal(PROVIDERS['aliyun-bailian'].credential.kind, 'accessKey');
+  assert.equal(PROVIDERS['aliyun-bailian'].credential.missingText.zh, '未配置AccessKey');
+  assert.match(PROVIDERS['aliyun-bailian'].credential.reauthActionLine.zh, /重新配置/);
+  assert.equal(PROVIDERS['aliyun-bailian'].credential.helpParts[1].url, 'https://ram.console.aliyun.com/users');
+  assert.equal(PROVIDERS['aliyun-bailian'].credential.helpParts[1].arrow, undefined);
   assert.equal(
-    PROVIDERS.bailian.credential.helpParts[3].url,
+    PROVIDERS['aliyun-bailian'].credential.helpParts[3].url,
     'https://github.com/licyer/dsh-token-monitor/blob/main/docs/tutorials/阿里云百炼余额查询配置教程.md',
   );
-  assert.equal(PROVIDERS.bailian.credential.helpParts[3].text.zh, '点击查看教程');
-  assert.equal(PROVIDERS.bailian.credential.helpParts[3].arrow, true);
-  assert.match(PROVIDERS.bailian.credential.helpNote.zh, /AliyunBSSReadOnlyAccess/);
+  assert.equal(PROVIDERS['aliyun-bailian'].credential.helpParts[3].text.zh, '点击查看教程');
+  assert.equal(PROVIDERS['aliyun-bailian'].credential.helpParts[3].arrow, true);
+  assert.match(PROVIDERS['aliyun-bailian'].credential.helpNote.zh, /AliyunBSSReadOnlyAccess/);
 });
 
 test('model → vendor（表内优先，其次前缀推断）', () => {

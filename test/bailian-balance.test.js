@@ -9,7 +9,7 @@ import { buildQueryAccountBalanceUrl } from '../lib/util/fetchers/bailian-balanc
 import { STATUS } from '../lib/util/quota-snapshot.js';
 import { saveStoredCredential } from '../lib/util/credential-store.js';
 
-test('bailian: QueryAccountBalance URL 带 RPC 公共参数和签名', () => {
+test('aliyun-bailian: QueryAccountBalance URL 带 RPC 公共参数和签名', () => {
   const url = buildQueryAccountBalanceUrl({
     accessKeyId: 'AKID',
     accessKeySecret: 'SECRET',
@@ -27,7 +27,7 @@ test('bailian: QueryAccountBalance URL 带 RPC 公共参数和签名', () => {
   assert.ok(u.searchParams.get('Signature'));
 });
 
-test('bailian: 解析 QueryAccountBalance 返回的可用额度', async () => {
+test('aliyun-bailian: 解析 QueryAccountBalance 返回的可用额度', async () => {
   const oldFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({
     Code: '200',
@@ -44,15 +44,15 @@ test('bailian: 解析 QueryAccountBalance 返回的可用额度', async () => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tm-cred-'));
   process.env.DSH_HOME = home;
   try {
-    saveStoredCredential('bailian', {
+    saveStoredCredential('aliyun-bailian', {
       kind: 'accessKey',
       fields: { accessKeyId: 'AKID', accessKeySecret: 'SECRET' },
     });
-    const result = await FETCHERS.bailian({
+    const result = await FETCHERS['aliyun-bailian']({
       logger: { warn() {}, info() {}, error() {} },
     }, {});
     assert.equal(result.status, STATUS.OK);
-    assert.equal(result.providerId, 'bailian');
+    assert.equal(result.providerId, 'aliyun-bailian');
     assert.equal(result.billingType, 'balance');
     assert.equal(result.balance.amount, 10000);
     assert.equal(result.balance.currency, 'CNY');
@@ -64,12 +64,12 @@ test('bailian: 解析 QueryAccountBalance 返回的可用额度', async () => {
   }
 });
 
-test('bailian: 没有 AccessKey 时返回 NO_CREDENTIAL', async () => {
+test('aliyun-bailian: 没有 AccessKey 时返回 NO_CREDENTIAL', async () => {
   const oldHome = process.env.DSH_HOME;
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tm-cred-'));
   process.env.DSH_HOME = home;
   try {
-    const result = await FETCHERS.bailian({
+    const result = await FETCHERS['aliyun-bailian']({
       logger: { warn() {}, info() {}, error() {} },
     }, {});
     assert.equal(result.status, STATUS.NO_CREDENTIAL);
@@ -80,7 +80,7 @@ test('bailian: 没有 AccessKey 时返回 NO_CREDENTIAL', async () => {
   }
 });
 
-test('bailian: AccessKey 失效返回 UNAUTHORIZED（即使 HTTP 404）', async () => {
+test('aliyun-bailian: AccessKey 失效返回 UNAUTHORIZED（即使 HTTP 404）', async () => {
   const oldFetch = globalThis.fetch;
   globalThis.fetch = async () => new Response(JSON.stringify({
     Code: 'InvalidAccessKeyId.NotFound',
@@ -91,11 +91,11 @@ test('bailian: AccessKey 失效返回 UNAUTHORIZED（即使 HTTP 404）', async 
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tm-cred-'));
   process.env.DSH_HOME = home;
   try {
-    saveStoredCredential('bailian', {
+    saveStoredCredential('aliyun-bailian', {
       kind: 'accessKey',
       fields: { accessKeyId: 'OLD_AKID', accessKeySecret: 'OLD_SECRET' },
     });
-    const result = await FETCHERS.bailian({
+    const result = await FETCHERS['aliyun-bailian']({
       logger: { warn() {}, info() {}, error() {} },
     }, {});
     assert.equal(result.status, STATUS.UNAUTHORIZED);
