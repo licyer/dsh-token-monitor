@@ -104,6 +104,15 @@ test('aliyun-bailian 映射：固定 id、余额类型、官方入口', () => {
   assert.match(PROVIDERS['aliyun-bailian'].credential.helpNote.zh, /AliyunBSSReadOnlyAccess/);
 });
 
+test('Token Plan 映射：个人版和团队版保留各自 ID，并带 AccessKey 凭证声明', () => {
+  assert.equal(canonicalProvider('qwen-token-plan-individual-cn'), 'qwen-token-plan-individual-cn');
+  assert.equal(canonicalProvider('qwen-token-plan-individual'), 'qwen-token-plan-individual');
+  assert.equal(PROVIDERS['qwen-token-plan-individual-cn'].fetch, 'qwen-token-plan-cn');
+  assert.equal(PROVIDERS['qwen-token-plan-cn'].fetch, 'qwen-token-plan-cn');
+  assert.equal(PROVIDERS['qwen-token-plan-cn'].credential.kind, 'accessKey');
+  assert.match(PROVIDERS['qwen-token-plan-cn'].credential.helpParts[2].text.zh, /GenerateCLIAccessToken/);
+});
+
 test('model → vendor（表内优先，其次前缀推断）', () => {
   assert.equal(vendorOfModel('k3'), 'kimi');
   assert.equal(vendorOfModel('moonshotai/Kimi-K3'), 'kimi');

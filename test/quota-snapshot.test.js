@@ -97,6 +97,19 @@ test('可选数值字段类型错误被拒', () => {
   assert.equal(validate(snap).ok, false);
 });
 
+test('timeWindows[] 可选绝对额度字段：used/total/remaining 必须成对带 unit', () => {
+  const snap = quotaSnapshot();
+  snap.quota.timeWindows[0] = {
+    period: 'month', usedPct: 2.29, used: 458.38, total: 20000, remaining: 19541.62, unit: 'Credits',
+  };
+  assert.equal(validate(snap).ok, true);
+  snap.quota.timeWindows[0].used = '458.38';
+  assert.equal(validate(snap).ok, false, '非数字 used 被拒');
+  snap.quota.timeWindows[0].used = 458.38;
+  delete snap.quota.timeWindows[0].unit;
+  assert.equal(validate(snap).ok, false, '有绝对额度时必须带 unit');
+});
+
 test('timeWindows[].scope 只接受受控枚举', () => {
   const snap = quotaSnapshot();
   snap.quota.timeWindows.push({ period: 'month', usedPct: 0, scope: 'code' });
@@ -200,4 +213,3 @@ test('links 可选：合法 http(s) 地址通过，非法协议/类型被拒', (
   badType.links = 'https://example.com';
   assert.equal(validate(badType).ok, false);
 });
-

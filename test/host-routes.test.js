@@ -7,7 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { hostOf, resolveHostRoutes } from '../lib/util/fetchers/host-routes.js';
+import { hostOf, providerIdForHost, resolveHostRoutes } from '../lib/util/fetchers/host-routes.js';
 
 function loaderCtx(providers, { name = '@deepseek-ai/dsh-llm-pi-ai', disabled = false } = {}) {
   return {
@@ -61,4 +61,18 @@ test('非 llm-pi-ai 条目 / disabled 条目 / loader 缺失都不命中', () =>
 test('缺 apiKeyEnv 时 credentialRef 为 null（抓取器会用默认变量名）', () => {
   const routes = resolveHostRoutes(loaderCtx({ relay: { baseURL: 'http://43.159.131.189:8080/v1' } }));
   assert.equal(routes.get('relay').credentialRef, null);
+});
+
+test('Token Plan：按 Base URL 识别，不依赖自定义 Provider ID', () => {
+  assert.equal(providerIdForHost('token-plan.cn-beijing.maas.aliyuncs.com'), 'qwen-token-plan-cn');
+  assert.equal(providerIdForHost('token-plan.ap-southeast-1.maas.aliyuncs.com'), 'qwen-token-plan');
+  assert.equal(providerIdForHost('token-plan.maas.qianwenaiapi.com'), 'qwen-token-plan-cn');
+  assert.equal(providerIdForHost('token-plan.maas.qwencloudapi.com'), 'qwen-token-plan');
+  const routes = resolveHostRoutes(loaderCtx({
+    'aliyum-bailin-token-plan': {
+      baseURL: 'https://token-plan.cn-beijing.maas.aliyuncs.com/compatible-mode/v1',
+      apiKeyEnv: 'TOKEN_PLAN_KEY',
+    },
+  }));
+  assert.equal(routes.get('aliyum-bailin-token-plan').canonical, 'qwen-token-plan-cn');
 });
