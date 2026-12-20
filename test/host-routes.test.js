@@ -79,3 +79,16 @@ test('Token Plan：按 Base URL 识别，不依赖自定义 Provider ID', () => 
   assert.equal(usageProviderId('bailian', routes), 'aliyun-bailian');
   assert.equal(usageProviderId('deepseek-official', routes), 'deepseek');
 });
+
+test('智谱：按 Base URL 识别自定义 Provider ID', () => {
+  assert.equal(providerIdForHost('open.bigmodel.cn'), 'glm-code-plan');
+  assert.equal(providerIdForHost('api.z.ai'), 'zai');
+  const routes = resolveHostRoutes(loaderCtx({
+    'zhipu-glm': {
+      baseURL: 'https://open.bigmodel.cn/api/coding/paas/v4',
+      apiKeyEnv: 'MY_GLM_KEY',
+    },
+  }));
+  assert.equal(routes.get('zhipu-glm').canonical, 'glm-code-plan');
+  assert.equal(usageProviderId('zhipu-glm', routes), 'glm-code-plan');
+});

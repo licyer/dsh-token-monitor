@@ -176,9 +176,9 @@ AccessKey 只在插件的凭证弹窗中填写，保存在本机 `$DSH_HOME/stor
 | `magpie` / `magpie-*` / `routing-groups` | 余额 / 订阅额度 | Magpie 本地网关一次查询多个上游，弹层按上游分卡；用量统计归到 Magpie | ✅ 已验证 |
 | `aliyun-bailian` | 按量余额 | 阿里云百炼账号可用额度（BSS `QueryAccountBalance`，AccessKey 认证）；Provider ID 必须为 `aliyun-bailian`，需 BSS 只读权限 | ✅ 已验证 |
 | `qwen-token-plan-cn` / `qwen-token-plan` / `qwen-token-plan-individual-cn` / `qwen-token-plan-individual`（及 Base URL 命中的自定义 Token Plan 路由） | 订阅额度 | 阿里云百炼 Token Plan 个人版月度 Credits 余额（AccessKey 换控制台 token；含剩余 Credits、已用百分比和重置时间）；团队版未单独验证 | ✅ 已验证（个人版） |
-| `glm-code-plan` | 订阅额度 | 智谱 Coding 套餐 5h / 7d 用量百分比（bigmodel.cn，含重置时间）；一条覆盖 DSH 原生路由与 pi-ai 渠道 `zai-coding-cn`（凭证 `GLM_CODE_PLAN_API_KEY` 或 `ZAI_CODING_CN_API_KEY`） | ✅ 已验证 |
+| `glm-code-plan` | 订阅额度 | 智谱 Coding 套餐 5h / 7d 用量百分比（bigmodel.cn，含重置时间）；一条覆盖 DSH 原生路由、pi-ai 渠道 `zai-coding-cn`，以及 Base URL 为 `open.bigmodel.cn` 的任意自定义 Provider（凭证 `GLM_CODE_PLAN_API_KEY` 或 `ZAI_CODING_CN_API_KEY`） | ✅ 已验证 |
 | `minimax` / `minimax-cn` | 订阅额度 | 5h / 7d 用量百分比 | ⚠️ 待真实 key 验证 |
-| `zai` | 订阅额度 | 5h / 7d 用量百分比（国际站 api.z.ai，窗口自动识别，含重置时间） | ⚠️ 待真实 key 验证 |
+| `zai` | 订阅额度 | 5h / 7d 用量百分比（国际站 api.z.ai，窗口自动识别，含重置时间）；Base URL 为 `api.z.ai` 的任意自定义 Provider 也会自动识别 | ⚠️ 待真实 key 验证 |
 
 > **验证状态说明**：✅ = 长期运行、真实响应结构已验证；⚠️ = 已实现并通过 mock 测试，但**未用真实 key 校准**（响应结构以参考实现为准；如需校准请提供宿主日志里的 HTTP 响应摘要——原始响应不再随接口下发）。
 
