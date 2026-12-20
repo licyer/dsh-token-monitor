@@ -95,7 +95,10 @@ test('bailian 映射：固定 id、余额类型、官方入口', () => {
   assert.match(PROVIDERS.bailian.credential.reauthActionLine.zh, /重新配置/);
   assert.equal(PROVIDERS.bailian.credential.helpParts[1].url, 'https://ram.console.aliyun.com/users');
   assert.equal(PROVIDERS.bailian.credential.helpParts[1].arrow, undefined);
-  assert.equal(PROVIDERS.bailian.credential.helpParts[3].url, '');
+  assert.equal(
+    PROVIDERS.bailian.credential.helpParts[3].url,
+    'https://github.com/licyer/dsh-token-monitor/blob/main/docs/tutorials/阿里云百炼余额查询配置教程.md',
+  );
   assert.equal(PROVIDERS.bailian.credential.helpParts[3].text.zh, '点击查看教程');
   assert.equal(PROVIDERS.bailian.credential.helpParts[3].arrow, true);
   assert.match(PROVIDERS.bailian.credential.helpNote.zh, /AliyunBSSReadOnlyAccess/);
