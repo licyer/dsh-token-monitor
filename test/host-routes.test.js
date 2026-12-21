@@ -92,3 +92,9 @@ test('智谱：按 Base URL 识别自定义 Provider ID', () => {
   assert.equal(routes.get('zhipu-glm').canonical, 'glm-code-plan');
   assert.equal(usageProviderId('zhipu-glm', routes), 'glm-code-plan');
 });
+
+test('WorkBuddy2API 不按地址自动识别，只走固定 Provider ID', () => {
+  assert.equal(providerIdForHost('127.0.0.1:8787'), '');
+  assert.equal(providerIdForHost('localhost:8787'), '');
+  assert.equal(providerIdForHost('[::1]:8787'), '');
+});

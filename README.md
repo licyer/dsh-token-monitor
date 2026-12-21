@@ -174,6 +174,7 @@ AccessKey 只在插件的凭证弹窗中填写，保存在本机 `$DSH_HOME/stor
 | `openrouter` | 按量余额 | 积分余额（1 积分 = $1）+ 本月/总消耗 | ✅ 已验证 |
 | `skyapi` | 按量余额 | 第三方中转站（OpenAI 兼容 `/v1/usage`）：余额 + 已用金额 | ✅ 已验证 |
 | `magpie` / `magpie-*` / `routing-groups` | 余额 / 订阅额度 | Magpie 本地网关一次查询多个上游，弹层按上游分卡；用量统计归到 Magpie | ✅ 已验证 |
+| `workbuddy2api` | 按量余额（积分） | 固定 Provider ID `workbuddy2api`，按其 Base URL 查询本地 WorkBuddy2API 管理接口；读取 WorkBuddy、Trae CN、Qoder、DuMate、CodeArts、Loomy 等已绑定账号的剩余积分，每个账号一张卡片并显示签到状态；徽标显示所有账号积分合计；存在未签到账号时可一键签到；需先启动 WorkBuddy2API 并登录账号，默认地址 `127.0.0.1:8787` | ✅ 已验证 |
 | `aliyun-bailian` | 按量余额 | 阿里云百炼账号可用额度（BSS `QueryAccountBalance`，AccessKey 认证）；Provider ID 必须为 `aliyun-bailian`，需 BSS 只读权限 | ✅ 已验证 |
 | `qwen-token-plan-cn` / `qwen-token-plan` / `qwen-token-plan-individual-cn` / `qwen-token-plan-individual`（及 Base URL 命中的自定义 Token Plan 路由） | 订阅额度 | 阿里云百炼 Token Plan 个人版月度 Credits 余额（AccessKey 换控制台 token；含剩余 Credits、已用百分比和重置时间）；团队版未单独验证 | ✅ 已验证（个人版） |
 | `glm-code-plan` | 订阅额度 | 智谱 Coding 套餐 5h / 7d 用量百分比（bigmodel.cn，含重置时间）；一条覆盖 DSH 原生路由、pi-ai 渠道 `zai-coding-cn`，以及 Base URL 为 `open.bigmodel.cn` 的任意自定义 Provider（凭证 `GLM_CODE_PLAN_API_KEY` 或 `ZAI_CODING_CN_API_KEY`） | ✅ 已验证 |

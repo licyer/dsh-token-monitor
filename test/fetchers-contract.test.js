@@ -32,9 +32,9 @@ test('assertQuotaResult：返回 providerId/billingType 必须与声明一致', 
 
 /* ------------------------------ 注册表自洽 ------------------------------ */
 
-test('注册表：17 家全部登记，键与 id 一致，fetch 是函数', () => {
+test('注册表：18 家全部登记，键与 id 一致，fetch 是函数', () => {
   const keys = Object.keys(FETCHER_SPECS);
-  assert.equal(keys.length, 17);
+  assert.equal(keys.length, 18);
   for (const [key, spec] of Object.entries(FETCHER_SPECS)) {
     assert.equal(spec.id, key, `${key} 的 id 与注册键不一致`);
     assert.equal(typeof spec.fetch, 'function', `${key} 缺 fetch`);
