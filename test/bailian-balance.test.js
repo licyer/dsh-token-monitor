@@ -25,6 +25,16 @@ test('aliyun-bailian: QueryAccountBalance URL 带 RPC 公共参数和签名', ()
   assert.equal(u.searchParams.get('SignatureNonce'), 'nonce-1');
   assert.equal(u.searchParams.get('Timestamp'), '2026-12-20T00:00:00Z');
   assert.ok(u.searchParams.get('Signature'));
+  const stsUrl = buildQueryAccountBalanceUrl({
+    accessKeyId: 'STS_AKID',
+    accessKeySecret: 'STS_SECRET',
+    securityToken: 'STS_TOKEN',
+    nonce: 'nonce-2',
+    timestamp: '2026-12-20T00:00:00Z',
+  });
+  const sts = new URL(stsUrl);
+  assert.equal(sts.searchParams.get('SecurityToken'), 'STS_TOKEN');
+  assert.notEqual(sts.searchParams.get('Signature'), u.searchParams.get('Signature'));
 });
 
 test('aliyun-bailian: 解析 QueryAccountBalance 返回的可用额度', async () => {

@@ -8,6 +8,7 @@ import { FETCHERS } from '../lib/util/fetchers/fetcher-registry.js';
 import { readWindows } from '../lib/util/fetchers/qwen-token-plan-quota.js';
 import { STATUS } from '../lib/util/quota-snapshot.js';
 import { saveStoredCredential } from '../lib/util/credential-store.js';
+import { saveAuthAccount } from '../lib/util/auth-vault.js';
 
 function tempHome() {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-tm-tp-'));
@@ -93,6 +94,50 @@ test('qwen-token-plan: 无 AccessKey 返回 NO_CREDENTIAL', async () => {
     const result = await FETCHERS['qwen-token-plan-cn']({ logger: { warn() {} } }, {});
     assert.equal(result.status, STATUS.NO_CREDENTIAL);
   } finally {
+    if (oldHome === undefined) delete process.env.DSH_HOME;
+    else process.env.DSH_HOME = oldHome;
+    fs.rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('qwen-token-plan: 存在 OAuth 账号时优先使用 STS 临时凭证', async () => {
+  const oldFetch = globalThis.fetch;
+  const oldHome = process.env.DSH_HOME;
+  const home = tempHome();
+  process.env.DSH_HOME = home;
+  const now = Date.now();
+  let mintCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    const target = String(url);
+    if (target.includes('/modelstudio/cli/generateAccessToken')) {
+      mintCalls += 1;
+      assert.match(init.headers.authorization, /^ACS3-HMAC-SHA256 Credential=STS_AK/);
+      assert.equal(init.headers['x-acs-security-token'], 'STS_SECURITY_TOKEN');
+      return new Response(JSON.stringify({ cliAccessToken: 'oauth-console-token' }), {
+        status: 200, headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (target.includes('/cli/api.json')) {
+      assert.match(init.headers.authorization, /^Bearer oauth-console-token$/);
+      return new Response(JSON.stringify({
+        data: { success: true, DataV2: { per1MonthPercentage: 10, per1MonthResetTime: 3000 } },
+      }), { status: 200, headers: { 'content-type': 'application/json' } });
+    }
+    throw new Error(`unexpected URL ${target}`);
+  };
+  try {
+    saveAuthAccount({
+      authProvider: 'aliyun', accountId: 'oauth-cn', site: 'cn',
+      displayName: 'OAuth 账号', status: 'active',
+      oauth: { accessToken: 'oauth-access', refreshToken: 'oauth-refresh', expiresAt: now + 3600_000 },
+      sts: { accessKeyId: 'STS_AK', accessKeySecret: 'STS_SK', securityToken: 'STS_SECURITY_TOKEN', expiresAt: now + 1800_000 },
+    }, home);
+    const result = await FETCHERS['qwen-token-plan-cn']({ logger: { warn() {} } }, {});
+    assert.equal(result.status, STATUS.OK);
+    assert.equal(result.quota.timeWindows[0].usedPct, 10);
+    assert.equal(mintCalls, 1);
+  } finally {
+    globalThis.fetch = oldFetch;
     if (oldHome === undefined) delete process.env.DSH_HOME;
     else process.env.DSH_HOME = oldHome;
     fs.rmSync(home, { recursive: true, force: true });

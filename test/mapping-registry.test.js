@@ -95,8 +95,9 @@ test('aliyun-bailian 映射：固定 id、余额类型、官方入口', () => {
   assert.equal(PROVIDERS['aliyun-bailian'].fetch, 'aliyun-bailian');
   assert.equal(PROVIDERS['aliyun-bailian'].urls.balance, 'https://usercenter2.aliyun.com/home');
   assert.equal(PROVIDERS['aliyun-bailian'].credential.kind, 'accessKey');
-  assert.equal(PROVIDERS['aliyun-bailian'].credential.missingText.zh, '未配置AccessKey');
-  assert.match(PROVIDERS['aliyun-bailian'].credential.reauthActionLine.zh, /重新配置/);
+  assert.equal(PROVIDERS['aliyun-bailian'].credential.missingText.zh, '未登录或未配置凭证');
+  assert.match(PROVIDERS['aliyun-bailian'].credential.reauthActionLine.zh, /重新登录或配置/);
+  assert.deepEqual(PROVIDERS['aliyun-bailian'].credential.authMethods.map((method) => method.id), ['oauth', 'accessKey']);
   assert.equal(PROVIDERS['aliyun-bailian'].credential.helpParts[1].url, 'https://ram.console.aliyun.com/users');
   assert.equal(PROVIDERS['aliyun-bailian'].credential.helpParts[1].arrow, undefined);
   assert.equal(
@@ -114,6 +115,7 @@ test('Token Plan 映射：个人版和团队版保留各自 ID，并带 AccessKe
   assert.equal(PROVIDERS['qwen-token-plan-individual-cn'].fetch, 'qwen-token-plan-cn');
   assert.equal(PROVIDERS['qwen-token-plan-cn'].fetch, 'qwen-token-plan-cn');
   assert.equal(PROVIDERS['qwen-token-plan-cn'].credential.kind, 'accessKey');
+  assert.deepEqual(PROVIDERS['qwen-token-plan-cn'].credential.authMethods.map((method) => method.id), ['oauth', 'accessKey']);
   assert.match(PROVIDERS['qwen-token-plan-cn'].credential.helpParts[2].text.zh, /GenerateCLIAccessToken/);
 });
 
